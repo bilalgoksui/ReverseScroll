@@ -31,6 +31,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             }
         }
         hasPermission = ScrollReverser.isRunning
+
+        HubLink.start { [weak self] in
+            guard let self else { return }
+            self.enabled = self.defaults.bool(forKey: "enabled")
+            self.reverseHorizontal = self.defaults.bool(forKey: "reverseHorizontal")
+            self.launchAtLoginEnabled = LaunchAtLogin.isEnabled
+            self.apply()
+        }
     }
 
     func setEnabled(_ value: Bool) {
@@ -47,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     func setLaunchAtLogin(_ value: Bool) {
         launchAtLoginEnabled = LaunchAtLogin.setEnabled(value)
+        HubLink.reportLaunchAtLogin()
     }
 
     func openAccessibilitySettings() {

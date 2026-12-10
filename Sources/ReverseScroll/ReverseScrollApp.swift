@@ -10,7 +10,8 @@ struct ReverseScrollApp: App {
     var body: some Scene {
         MenuBarExtra("Reverse Scroll", systemImage: "computermouse", isInserted: Binding(
             get: { showMenuBarIcon || !appDelegate.hasPermission },
-            set: { showMenuBarIcon = $0 }
+            // Ignore SwiftUI writing back the forced-visible state while permission is missing.
+            set: { if appDelegate.hasPermission { showMenuBarIcon = $0 } }
         )) {
             if !appDelegate.hasPermission {
                 Button(L10n.grantPermission) {

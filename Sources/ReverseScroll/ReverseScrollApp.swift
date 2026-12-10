@@ -3,9 +3,15 @@ import SwiftUI
 @main
 struct ReverseScrollApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    /// MacHub can hide the icon. It stays visible while Accessibility is missing,
+    /// so the "grant access" item is always reachable.
+    @AppStorage("showMenuBarIcon") private var showMenuBarIcon = true
 
     var body: some Scene {
-        MenuBarExtra("Reverse Scroll", systemImage: "computermouse") {
+        MenuBarExtra("Reverse Scroll", systemImage: "computermouse", isInserted: Binding(
+            get: { showMenuBarIcon || !appDelegate.hasPermission },
+            set: { showMenuBarIcon = $0 }
+        )) {
             if !appDelegate.hasPermission {
                 Button(L10n.grantPermission) {
                     appDelegate.openAccessibilitySettings()

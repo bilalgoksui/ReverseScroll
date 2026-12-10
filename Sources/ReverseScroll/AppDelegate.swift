@@ -41,6 +41,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         }
     }
 
+    /// Opening the app again (e.g. from Finder) brings a hidden menu bar icon back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        defaults.set(true, forKey: "showMenuBarIcon")
+        return false
+    }
+
     func setEnabled(_ value: Bool) {
         enabled = value
         defaults.set(value, forKey: "enabled")

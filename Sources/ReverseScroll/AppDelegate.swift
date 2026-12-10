@@ -1,0 +1,63 @@
+import AppKit
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
+    @Published var enabled = true
+    @Published var reverseHorizontal = false
+    @Published var launchAtLoginEnabled = false
+    @Published var hasPermission = false
+
+    private let defaults = UserDefaults.standard
+    private var retryTimer: Timer?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
+        defaults.register(defaults: ["enabled": true, "reverseHorizontal": false])
+        enabled = defaults.bool(forKey: "enabled")
+        reverseHorizontal = defaults.bool(forKey: "reverseHorizontal")
+        launchAtLoginEnabled = LaunchAtLogin.isEnabled
+        apply()
+
+        if !ScrollReverser.start() {
+            ScrollReverser.requestPermission()
+            // Wait for Accessibility to be granted, then start the tap.
+            retryTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, ScrollReverser.start() else { return }
+                    self.retryTimer?.invalidate()
+                    self.retryTimer = nil
+                    self.hasPermission = true
+                }
+            }
+        }
+        hasPermission = ScrollReverser.isRunning
+    }
+
+    func setEnabled(_ value: Bool) {
+        enabled = value
+        defaults.set(value, forKey: "enabled")
+        apply()
+    }
+
+    func setReverseHorizontal(_ value: Bool) {
+        reverseHorizontal = value
+        defaults.set(value, forKey: "reverseHorizontal")
+        apply()
+    }
+
+    func setLaunchAtLogin(_ value: Bool) {
+        launchAtLoginEnabled = LaunchAtLogin.setEnabled(value)
+    }
+
+    func openAccessibilitySettings() {
+        ScrollReverser.requestPermission()
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private func apply() {
+        ScrollReverser.reverseVertical = enabled
+        ScrollReverser.reverseHorizontal = enabled && reverseHorizontal
+    }
+}

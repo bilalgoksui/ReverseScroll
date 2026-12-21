@@ -21,6 +21,10 @@ struct ReverseScrollApp: App {
                 isOn: Binding(get: { appDelegate.reverseHorizontal }, set: { appDelegate.setReverseHorizontal($0) })
             )
             .disabled(!appDelegate.enabled)
+            Toggle(
+                L10n.windowsStep,
+                isOn: Binding(get: { appDelegate.windowsStep }, set: { appDelegate.setWindowsStep($0) })
+            )
             Divider()
             Toggle(
                 L10n.launchAtLogin,

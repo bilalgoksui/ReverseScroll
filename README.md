@@ -10,11 +10,12 @@ No accounts, no cloud, no ads, no analytics, no network. Free and open source.
 - Trackpad and Magic Mouse scrolls are continuous and carry a gesture phase; those pass through untouched
 - Classic wheel events (not continuous, or with no phase) get their vertical delta inverted
 - Horizontal reverse is optional
+- Windows-style wheel steps (on by default): every notch scrolls at least 3 lines, so a slow notch no longer moves just a pixel. Fast spins keep macOS acceleration
 
 ## Privacy
 
 - Only scroll events are read; keys and clicks are not
-- Nothing is stored except two on/off settings in `UserDefaults`
+- Nothing is stored except a few small settings in `UserDefaults`
 - Needs macOS Accessibility, used only to change scroll direction
 
 ## Requirements
@@ -40,6 +41,7 @@ Menubar mouse icon:
 
 - Reverse scrolling (mouse) on/off
 - Reverse horizontal too
+- Windows-style wheel steps
 - Launch at Login
 - Quit
 

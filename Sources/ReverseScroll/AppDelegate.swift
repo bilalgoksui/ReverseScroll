@@ -4,6 +4,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     @Published var enabled = true
     @Published var reverseHorizontal = false
+    @Published var windowsStep = true
     @Published var launchAtLoginEnabled = false
     @Published var hasPermission = false
 
@@ -12,9 +13,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        defaults.register(defaults: ["enabled": true, "reverseHorizontal": false])
+        defaults.register(defaults: [
+            "enabled": true, "reverseHorizontal": false, "windowsStep": true, "wheelLines": 3,
+        ])
         enabled = defaults.bool(forKey: "enabled")
         reverseHorizontal = defaults.bool(forKey: "reverseHorizontal")
+        windowsStep = defaults.bool(forKey: "windowsStep")
         launchAtLoginEnabled = LaunchAtLogin.isEnabled
         apply()
 
@@ -36,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             guard let self else { return }
             self.enabled = self.defaults.bool(forKey: "enabled")
             self.reverseHorizontal = self.defaults.bool(forKey: "reverseHorizontal")
+            self.windowsStep = self.defaults.bool(forKey: "windowsStep")
             self.launchAtLoginEnabled = LaunchAtLogin.isEnabled
             self.apply()
         }
@@ -50,6 +55,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     func setReverseHorizontal(_ value: Bool) {
         reverseHorizontal = value
         defaults.set(value, forKey: "reverseHorizontal")
+        apply()
+    }
+
+    func setWindowsStep(_ value: Bool) {
+        windowsStep = value
+        defaults.set(value, forKey: "windowsStep")
         apply()
     }
 
@@ -68,5 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     private func apply() {
         ScrollReverser.reverseVertical = enabled
         ScrollReverser.reverseHorizontal = enabled && reverseHorizontal
+        let lines = min(max(defaults.integer(forKey: "wheelLines"), 1), 20)
+        ScrollReverser.linesPerNotch = windowsStep ? Int64(lines) : 0
     }
 }

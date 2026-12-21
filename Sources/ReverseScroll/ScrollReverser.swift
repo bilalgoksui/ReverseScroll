@@ -6,6 +6,8 @@ import CoreGraphics
 enum ScrollReverser {
     nonisolated(unsafe) static var reverseVertical = true
     nonisolated(unsafe) static var reverseHorizontal = false
+    /// Minimum lines one wheel notch scrolls (0 = leave macOS acceleration alone).
+    nonisolated(unsafe) static var linesPerNotch: Int64 = 3
     nonisolated(unsafe) private static var tap: CFMachPort?
 
     static var isRunning: Bool { tap != nil }
@@ -43,6 +45,24 @@ enum ScrollReverser {
             && event.getIntegerValueField(.scrollWheelEventMomentumPhase) == 0
     }
 
+    /// macOS accelerates a classic wheel: one slow notch moves about a pixel.
+    /// Give every notch at least `lines` lines, like Windows; fast spins that
+    /// macOS already accelerated beyond that keep their larger step.
+    static func applyMinimumStep(_ event: CGEvent, lines: Int64) {
+        guard lines > 0, event.getIntegerValueField(.scrollWheelEventIsContinuous) == 0 else { return }
+        for (delta, fixed) in [
+            (CGEventField.scrollWheelEventDeltaAxis1, CGEventField.scrollWheelEventFixedPtDeltaAxis1),
+            (.scrollWheelEventDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis2),
+        ] {
+            let d = event.getIntegerValueField(delta)
+            let f = event.getDoubleValueField(fixed)
+            let sign: Int64 = d != 0 ? d.signum() : (f > 0 ? 1 : (f < 0 ? -1 : 0))
+            guard sign != 0, abs(d) < lines else { continue }
+            // Setting the line delta makes CoreGraphics recompute the point and fixed-point deltas.
+            event.setIntegerValueField(delta, value: sign * lines)
+        }
+    }
+
     static func invert(_ event: CGEvent, vertical: Bool, horizontal: Bool) {
         var fields: [(CGEventField, CGEventField, CGEventField)] = []
         if vertical {
@@ -67,6 +87,7 @@ enum ScrollReverser {
             if let tap = ScrollReverser.tap { CGEvent.tapEnable(tap: tap, enable: true) }
         case .scrollWheel:
             if ScrollReverser.isMouseWheel(event) {
+                ScrollReverser.applyMinimumStep(event, lines: ScrollReverser.linesPerNotch)
                 ScrollReverser.invert(
                     event,
                     vertical: ScrollReverser.reverseVertical,

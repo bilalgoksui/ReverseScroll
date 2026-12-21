@@ -25,8 +25,12 @@ cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 chmod +x "$APP/Contents/MacOS/ReverseScroll"
-codesign --force --sign - --identifier app.reversescroll "$APP/Contents/MacOS/ReverseScroll"
-codesign --force --sign - --identifier app.reversescroll "$APP"
+# Ad-hoc signing ties the Accessibility permission to the binary hash, so every
+# rebuild silently loses it. Use a stable local identity when one exists.
+IDENTITY="${SIGN_IDENTITY:-OpenTab Developer}"
+security find-identity -v -p codesigning 2>/dev/null | grep -F -q "$IDENTITY" || IDENTITY="-"
+codesign --force --sign "$IDENTITY" --identifier app.reversescroll "$APP/Contents/MacOS/ReverseScroll"
+codesign --force --sign "$IDENTITY" --identifier app.reversescroll "$APP"
 
 echo "Built $APP"
 
